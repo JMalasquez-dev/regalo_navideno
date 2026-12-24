@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07091a">
+  <title>Feliz Navidad</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="lienzo"></canvas>
+  <div id="titulo"><span>Feliz</span><span>Navidad</span><span>Maria e Alaia</span></div>
+  <div class="barra" id="barra">
+    <button id="bDispersar">&#10023; Dispersar</button>
+    <button id="bAnadir">&#9635; A&#241;adir</button>
+    <button id="bSonido">&#9835; Sonido</button>
+    <button id="bGestos">&#9995; Gestos</button>
+  </div>
+  <div id="ficha" hidden>
+    <input id="fecha" aria-label="Texto de la foto" maxlength="24">
+    <button id="bCambiar">Cambiar</button>
+    <button id="bQuitar">Quitar</button>
+    <button id="bCerrar">&#10005;</button>
+  </div>
+  <div id="guia" hidden>
+    <p>&#9994; Cerrar el pu&#241;o: reunir el &#225;rbol</p>
+    <p>&#128400; Abrir la mano: dispersar</p>
+    <p>&#129295; Pellizcar: abrir una foto</p>
+    <p>&#9996; Dos dedos: cambiar el color</p>
+    <p>&#8596; Mover la mano: girar</p>
+  </div>
+  <button id="guardar" hidden>&#128190; Guardar para enviar</button>
+  <div id="aviso"></div>
+  <input type="file" id="archivos" accept="image/*" multiple hidden>
+  <input type="file" id="reemplazo" accept="image/*" hidden>
+  <video id="camara" playsinline muted></video>
+
+  <script id="fotos" type="application/json">[]</script>
+  <script src="script.js" defer></script>
+</body>
+</html>
