@@ -47,7 +47,7 @@ html,body{min-height:100%;min-height:100dvh}
 
 @media (max-width:520px){
   #titulo{left:50%;top:42%;max-width:calc(100vw - 24px);font-size:clamp(40px,12.4vw,68px)}
-  #titulo.abajo{left:12px;top:calc(100% - 108px - env(safe-area-inset-bottom,0px));font-size:clamp(34px,8.2vw,46px)}
+  #titulo.abajo{left:12px;top:calc(100% - 108px - env(safe-area-inset-bottom,0px));font-size:clamp(38px,10vw,52px)}
   #titulo .nombres{font-size:1.08em}
   .barra{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:auto;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .barra button{width:100%;min-width:0;padding:9px 8px;font-size:12px}
@@ -60,7 +60,7 @@ html,body{min-height:100%;min-height:100dvh}
 
 @media (max-width:360px){
   #titulo{font-size:clamp(36px,11.8vw,44px)}
-  #titulo.abajo{font-size:clamp(30px,8vw,36px)}
+  #titulo.abajo{font-size:clamp(36px,10vw,42px)}
   #titulo .nombres{font-size:1.04em}
   .barra{left:8px;right:8px;gap:6px}
   .barra button{font-size:11px;padding-inline:5px}

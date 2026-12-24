@@ -68,14 +68,15 @@ function ejemplo(i){
 const EJEMPLOS = [0,1,2,3,4].map(ejemplo);
 function repartirTarjetas(){
   const n = lim(Math.max(fotos.length, movil?18:24), 0, 60);
-  const spreadX = Math.min(.34, W / Math.max(escalaArbol(), 1) * .125);
-  const jitterX = Math.min(.035, spreadX * .25);
+  const columnas = movil ? 4 : 6;
+  const spreadX = Math.min(.34, W / Math.max(escalaArbol(), 1) * (movil ? .2 : .125));
+  const jitterX = Math.min(.035, spreadX * .16);
   tarjetas = Array.from({length:n}, (_,i) => {
     const y = .22 + .72*Math.sqrt((i+.5)/n), a = i*2.39996, r = radioEn(y)*1.06 + .012;
-    const col = i % 6, fila = Math.floor(i/6), filas = Math.ceil(n/6);
+    const col = i % columnas, fila = Math.floor(i/columnas), filas = Math.ceil(n/columnas);
     return { foto: fotos.length ? i % fotos.length : -1, ej: i%5,
       t:[Math.cos(a)*r, y, Math.sin(a)*r],
-      s:[(col-2.5)*spreadX + azar(-jitterX,jitterX), .12 + (fila+.5)/filas*.78 + azar(-.05,.05), azar(-.45,.35)],
+      s:[(col-(columnas-1)/2)*spreadX + azar(-jitterX,jitterX), .12 + (fila+.5)/filas*.78 + azar(-.035,.035), azar(-.45,.35)],
       giro:azar(-.08,.08), fase:azar(0,TAU), caja:null };
   });
 }
@@ -246,6 +247,7 @@ function cuadro(ahora){
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
   pintar(detras);
+  pintar(delante);
 
   // fotos colgadas
   const visibles = lim((reloj-2.6)/2);
@@ -266,8 +268,6 @@ function cuadro(ahora){
       polaroid(img, texto, px, py, w, c.giro + Math.sin(reloj+c.fase)*.03, visibles*(z>.12?.6:1)*(1-zoom*.45), estrecho);
     }
   }
-  pintar(delante);
-
   // estrella de la punta
   const punta = lim((reloj-4.2))*(1-morf);
   if(punta > 0){ const [x,y] = proyectar(0,-.005,0); destello(x,y,u*.075*(1+.08*Math.sin(reloj*4)),punta); }
