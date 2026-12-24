@@ -8,6 +8,8 @@ const azar = (a = 0, b = 1) => a + Math.random() * (b - a);
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const suave = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
 let W = 0, H = 0, movil = false;
+let zoomVista = 1, distanciaPinza = 0;
+const puntosActivos = new Map();
 
 /* ---------- Colores ---------- */
 const TEMAS = [
@@ -149,10 +151,11 @@ function ajustar(){
   W = innerWidth; H = innerHeight; movil = W < 700;
   lienzo.width = W*dpr; lienzo.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-const escalaArbol = () => Math.min(H*.68, W*1.15);
-const altoArbol = () => (H - escalaArbol())*.45;
+const escalaBase = () => Math.min(H*.68, W*1.15);
+const escalaArbol = () => escalaBase()*zoomVista;
+const altoArbol = () => (H - escalaBase())*.45;
 function proyectar(x,y,z){
-  const p = 2.4/(2.4+z), u = escalaArbol(), medio = altoArbol() + u*.5;
+  const p = 2.4/(2.4+z), u = escalaArbol(), medio = altoArbol() + escalaBase()*.5;
   return [W/2 + x*u*p, medio + (y-.5)*u*p, p];
 }
 function fondo(){
@@ -205,7 +208,7 @@ function cuadro(ahora){
   const dt = Math.min(.05,(ahora-antes)/1000); antes = ahora; reloj = (ahora-t0)/1000;
   morf += lim((meta - morf)*dt*3.2, -1, 1);
   zoom += ((abierta?1:0) - zoom)*Math.min(1,dt*7);
-  if(!puntero.abajo && !abierta){ angulo += velGiro*dt; velGiro += (.22 - velGiro)*dt*1.2; }
+  if(!puntero.abajo && puntosActivos.size === 0 && !abierta){ angulo += velGiro*dt; velGiro += (.22 - velGiro)*dt*1.2; }
 
   ctx.globalCompositeOperation = 'source-over'; fondo();
 
@@ -320,27 +323,54 @@ function tarjetaEn(x,y,margen=4){
   return mejor;
 }
 lienzo.addEventListener('pointerdown', e => {
-  Object.assign(puntero,{abajo:true, x:e.clientX, y:e.clientY, movido:0}); velGiro = 0;
+  puntosActivos.set(e.pointerId,{x:e.clientX,y:e.clientY});
   lienzo.setPointerCapture(e.pointerId);
+  if(puntosActivos.size === 1){
+    Object.assign(puntero,{abajo:true, x:e.clientX, y:e.clientY, movido:0}); velGiro = 0;
+  } else if(puntosActivos.size === 2){
+    puntero.abajo = false; puntero.movido = 9;
+    const [a,b] = puntosActivos.values(); distanciaPinza = Math.hypot(a.x-b.x,a.y-b.y);
+  }
 });
 lienzo.addEventListener('pointermove', e => {
+  if(puntosActivos.has(e.pointerId)) puntosActivos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(puntosActivos.size >= 2){
+    const [a,b] = puntosActivos.values(), distancia = Math.hypot(a.x-b.x,a.y-b.y);
+    if(distanciaPinza > 0) zoomVista = lim(zoomVista*distancia/distanciaPinza,.7,2.2);
+    distanciaPinza = distancia; return;
+  }
   if(!puntero.abajo){ lienzo.style.cursor = tarjetaEn(e.clientX,e.clientY) ? 'pointer':'default'; return; }
   const dx = e.clientX - puntero.x; puntero.movido += Math.abs(dx) + Math.abs(e.clientY-puntero.y);
   puntero.x = e.clientX; puntero.y = e.clientY;
   if(!abierta){ angulo += dx*.009; velGiro = lim(dx*.3,-3,3); }
 });
 lienzo.addEventListener('pointerup', e => {
+  const estabaPinzando = puntosActivos.size >= 2;
+  puntosActivos.delete(e.pointerId);
+  if(estabaPinzando){
+    distanciaPinza = 0; puntero.abajo = false;
+    const restante = puntosActivos.values().next().value;
+    if(restante) Object.assign(puntero,{x:restante.x,y:restante.y,movido:9});
+    return;
+  }
   puntero.abajo = false;
   if(puntero.movido > 8 || reloj < 4) return;
   if(abierta){ cerrarFoto(); return; }
   const c = tarjetaEn(e.clientX,e.clientY); if(c) abrirFoto(c);
 });
-lienzo.addEventListener('pointercancel', () => puntero.abajo = false);
+lienzo.addEventListener('pointercancel', e => { puntosActivos.delete(e.pointerId); distanciaPinza = 0; puntero.abajo = false; });
+lienzo.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomVista = lim(zoomVista*Math.exp(-e.deltaY*.001),.7,2.2);
+},{passive:false});
 addEventListener('keydown', e => {
   if(e.target.tagName === 'INPUT') return;
   if(e.code === 'Space'){ e.preventDefault(); dispersar(!meta); }
   if(e.key === 'c') ponerTema(tema+1);
   if(e.key === 'f') lanzarFuegos();
+  if(e.key === '+' || e.key === '=') zoomVista = lim(zoomVista*1.12,.7,2.2);
+  if(e.key === '-') zoomVista = lim(zoomVista/1.12,.7,2.2);
+  if(e.key === '0') zoomVista = 1;
   if(e.key === 'Escape' && abierta) cerrarFoto();
 });
 
