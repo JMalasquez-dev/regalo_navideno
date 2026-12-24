@@ -2,6 +2,10 @@
 // Copia limpia del archivo, para poder guardarlo con las fotos dentro
 const FUENTE = document.documentElement.outerHTML;
 const $ = id => document.getElementById(id);
+const recursosExportacion = Promise.all([fetch('style.css'),fetch('script.js')]).then(async ([css,js])=>{
+  if(!css.ok || !js.ok) throw new Error('No se pudieron cargar los archivos del proyecto.');
+  return [await css.text(),await js.text()];
+}).catch(error=>{ console.warn('Se usaran los archivos externos al guardar.',error); return null; });
 const lienzo = $('lienzo'), ctx = lienzo.getContext('2d');
 const TAU = Math.PI * 2;
 const azar = (a = 0, b = 1) => a + Math.random() * (b - a);
@@ -76,7 +80,7 @@ function repartirTarjetas(){
   tarjetas = Array.from({length:n}, (_,i) => {
     const y = .22 + .72*Math.sqrt((i+.5)/n), a = i*2.39996, r = radioEn(y)*1.06 + .012;
     const col = i % columnas, fila = Math.floor(i/columnas), filas = Math.ceil(n/columnas);
-    return { foto: fotos.length ? i % fotos.length : -1, ej: i%5,
+    return { foto: i < fotos.length ? i : -1, ej: i%5,
       t:[Math.cos(a)*r, y, Math.sin(a)*r],
       s:[(col-(columnas-1)/2)*spreadX + azar(-jitterX,jitterX), .12 + (fila+.5)/filas*.78 + azar(-.035,.035), azar(-.45,.35)],
       giro:azar(-.08,.08), fase:azar(0,TAU), caja:null };
@@ -386,15 +390,14 @@ $('archivos').onchange = async e => {
   const nuevas = await leerVarios([...e.target.files]); e.target.value = '';
   if(!nuevas.length) return;
   fotos.push(...nuevas); repartirTarjetas(); $('guardar').hidden = false;
-  avisar(nuevas.length === 1 ? 'Foto a�adida al �rbol ?' : nuevas.length+' fotos a�adidas al �rbol ?');
+  avisar(nuevas.length+' foto(s) agregada(s). Pulsa Guardar para enviar.');
 };
 $('bCambiar').onclick = () => $('reemplazo').click();
 $('reemplazo').onchange = async e => {
   const [nueva] = await leerVarios([...e.target.files]); e.target.value = '';
   if(!nueva || !abierta) return;
   if(abierta.foto >= 0) fotos[abierta.foto] = nueva;
-  else { fotos.push(nueva); const c = abierta; c.foto = fotos.length-1;
-    tarjetas.forEach((t,i)=>{ if(t!==c) t.foto = i % fotos.length; }); }
+  else { fotos.push(nueva); abierta.foto = fotos.length-1; }
   $('fecha').value = nueva.fecha; $('fecha').disabled = false; $('bQuitar').hidden = false; $('guardar').hidden = false;
 };
 $('bQuitar').onclick = () => {
@@ -403,15 +406,51 @@ $('bQuitar').onclick = () => {
 $('bCerrar').onclick = cerrarFoto;
 $('fecha').oninput = e => { if(abierta && abierta.foto>=0){ fotos[abierta.foto].fecha = e.target.value; $('guardar').hidden = false; } };
 
-$('guardar').onclick = () => {
-  const doc = new DOMParser().parseFromString(FUENTE,'text/html');
-  doc.getElementById('fotos').textContent = JSON.stringify(fotos.map(f=>({src:f.src, fecha:f.fecha}))).replace(/</g,'\\u003c');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+doc.documentElement.outerHTML],{type:'text/html'}));
-  a.download = 'feliz-navidad-para-ti.html'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  avisar('Listo: comparte feliz-navidad-para-ti.html junto con style.css y script.js; ya lleva tus fotos.', 6000);
-};
+function imagenParaGuardar(imagen){
+  const escala = Math.min(1,640/Math.max(imagen.width,imagen.height));
+  const lienzoTemporal = document.createElement('canvas');
+  lienzoTemporal.width = Math.round(imagen.width*escala);
+  lienzoTemporal.height = Math.round(imagen.height*escala);
+  lienzoTemporal.getContext('2d').drawImage(imagen,0,0,lienzoTemporal.width,lienzoTemporal.height);
+  return lienzoTemporal.toDataURL('image/jpeg',.82);
+}
+async function guardarParaEnviar(){
+  const boton = $('guardar'); boton.disabled = true;
+  avisar('Preparando las fotos para descargar...', 12000);
+  try{
+    const doc = new DOMParser().parseFromString(FUENTE,'text/html');
+    const fotosGuardadas = fotos.map(f=>({src:f.src.startsWith('data:') ? f.src : imagenParaGuardar(f.img), fecha:f.fecha}));
+    doc.getElementById('fotos').textContent = JSON.stringify(fotosGuardadas).replace(/</g,'\\u003c');
+
+    let independiente = false;
+    try{
+    const recursos = await recursosExportacion;
+    if(!recursos) throw new Error('No se pudieron cargar los archivos del proyecto.');
+    const [css,js] = recursos;
+      const enlace = doc.querySelector('link[rel="stylesheet"][href="style.css"]');
+    if(enlace){ const estilos = doc.createElement('style'); estilos.textContent = css; enlace.replaceWith(estilos); }
+    else if(doc.querySelector('style')) doc.querySelector('style').textContent = css;
+      const externo = doc.querySelector('script[src="script.js"]');
+    const codigoSeguro = js.replace(/<\/script/gi,'<\\/script');
+    if(externo){ const integrado = doc.createElement('script'); integrado.textContent = codigoSeguro; externo.replaceWith(integrado); }
+    else{
+      const integrado = [...doc.querySelectorAll('script:not([type])')].pop();
+      if(integrado) integrado.textContent = codigoSeguro;
+    }
+      independiente = true;
+    }catch(error){ console.warn('Se usaran los archivos externos al guardar.',error); }
+
+    const archivo = new Blob(['<!DOCTYPE html>\n'+doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(archivo), enlaceDescarga = document.createElement('a');
+    enlaceDescarga.href = url; enlaceDescarga.download = 'feliz-navidad-para-ti.html';
+    enlaceDescarga.style.display = 'none'; document.body.appendChild(enlaceDescarga); enlaceDescarga.click(); enlaceDescarga.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    avisar(independiente ? 'Descarga lista. Busca el archivo en Descargas.' : 'Descarga lista. Adjunta style.css y script.js si abriste el proyecto localmente.', 7000);
+  }catch(error){
+    console.error(error); avisar('No se pudo preparar la descarga. Intentalo de nuevo.',6000);
+  }finally{ boton.disabled = false; }
+}
+$('guardar').onclick = guardarParaEnviar;
 
 /* ---------- M�sica: Jingle Bells (dominio p�blico) ---------- */
 let audio = null, tMusica = null, sonando = false;
@@ -533,6 +572,7 @@ async function iniciar(){
   try{ guardadas = JSON.parse($('fotos').textContent); }catch(e){}
   for(const f of guardadas){ try{ fotos.push({...f, img: await cargarImagen(f.src)}); }catch(e){} }
   repartirTarjetas();
+  $('guardar').hidden = fotos.length === 0;
   t0 = antes = performance.now();
   requestAnimationFrame(cuadro);
   setTimeout(()=>$('titulo').classList.add('escrito'), 2000);
