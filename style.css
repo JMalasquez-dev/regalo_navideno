@@ -47,23 +47,23 @@ html,body{min-height:100%;min-height:100dvh}
 
 @media (max-width:520px){
   #titulo{left:50%;top:42%;max-width:calc(100vw - 24px);font-size:clamp(40px,12.4vw,68px)}
-  #titulo.abajo{left:12px;top:calc(100% - 108px - env(safe-area-inset-bottom,0px));font-size:clamp(38px,10vw,52px)}
+  #titulo.abajo{left:12px;top:calc(100% - 124px - env(safe-area-inset-bottom,0px));font-size:clamp(42px,11vw,56px)}
   #titulo .nombres{font-size:1.08em}
   .barra{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:auto;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .barra button{width:100%;min-width:0;padding:9px 8px;font-size:12px}
+  .barra button{width:100%;min-width:0;min-height:50px;padding:10px 8px;font-size:14px}
   #ficha{bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:5px}
   #ficha button{padding:8px 10px;font-size:12px}
   #ficha input{width:clamp(76px,24vw,130px);max-width:30vw;font-size:12px}
-  #aviso{bottom:calc(104px + env(safe-area-inset-bottom,0px));font-size:12px}
+  #aviso{bottom:calc(120px + env(safe-area-inset-bottom,0px));font-size:13px}
   #guia{top:max(10px,env(safe-area-inset-top,0px));left:10px;right:auto;padding:10px 12px;font-size:11px}
 }
 
 @media (max-width:360px){
   #titulo{font-size:clamp(36px,11.8vw,44px)}
-  #titulo.abajo{font-size:clamp(36px,10vw,42px)}
+  #titulo.abajo{font-size:clamp(40px,11vw,46px)}
   #titulo .nombres{font-size:1.04em}
   .barra{left:8px;right:8px;gap:6px}
-  .barra button{font-size:11px;padding-inline:5px}
+  .barra button{font-size:13px;padding-inline:5px}
   #ficha{gap:4px;padding:5px}
   #ficha button{padding-inline:8px}
 }

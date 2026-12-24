@@ -69,7 +69,7 @@ const EJEMPLOS = [0,1,2,3,4].map(ejemplo);
 function repartirTarjetas(){
   const n = lim(Math.max(fotos.length, movil?18:24), 0, 60);
   const columnas = movil ? 4 : 6;
-  const spreadX = Math.min(.34, W / Math.max(escalaArbol(), 1) * (movil ? .2 : .125));
+  const spreadX = Math.min(.36, W / Math.max(escalaArbol(), 1) * (movil ? .22 : .125));
   const jitterX = Math.min(.035, spreadX * .16);
   tarjetas = Array.from({length:n}, (_,i) => {
     const y = .22 + .72*Math.sqrt((i+.5)/n), a = i*2.39996, r = radioEn(y)*1.06 + .012;
@@ -192,8 +192,9 @@ function polaroid(img, texto, cx, cy, w, giro, alfa, estrecho){
   ctx.fillRect(-w/2,-h/2,w,h); ctx.shadowBlur = 0;
   const s = Math.min(img.width,img.height);
   ctx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,-lado/2,-h/2+m,lado,lado);
-  if(w > 44){
-    ctx.fillStyle = '#6d6a66'; ctx.font = `italic ${w*.075}px Georgia,serif`; ctx.textAlign='left'; ctx.textBaseline='middle';
+  if(w > (movil ? 30 : 44)){
+    const fontSize = movil ? Math.max(7,Math.min(9,lado*.23)) : w*.075;
+    ctx.fillStyle = '#6d6a66'; ctx.font = `italic ${fontSize}px Georgia,serif`; ctx.textAlign='left'; ctx.textBaseline='middle';
     ctx.fillText(texto, -lado/2, h/2 - (h-lado-m)/2);
   }
   ctx.restore();
@@ -249,25 +250,6 @@ function cuadro(ahora){
   pintar(detras);
   pintar(delante);
 
-  // fotos colgadas
-  const visibles = lim((reloj-2.6)/2);
-  const orden = tarjetas.map(c => ({c, v:lugar(c, (c.fase/TAU)*.3)})).sort((a,b)=>b.v[2]-a.v[2]);
-  for(const {c,v} of orden){
-    const [x,y,z,m] = v, [px,py,esc] = proyectar(x,y,z);
-    const w = u*(.08 + .032*m)*esc;
-    const frente = Math.abs(Math.sin(Math.atan2(c.t[2],c.t[0]) + angulo));
-    const estrecho = 1 - (1 - (.28 + .72*frente))*(1-m);
-    if(m < .5){ // hilo
-      const [hx,hy] = proyectar(x*.55, y-.055, z*.55);
-      ctx.strokeStyle = `rgba(225,235,255,${.45*(1-m*2)*visibles})`; ctx.lineWidth = .8;
-      ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(px,py-w*.82); ctx.lineTo(px,py-w*.64); ctx.stroke();
-    }
-    c.caja = [px,py,w*estrecho,w*1.28,z];
-    if(c !== abierta || zoom < .05){
-      const [img,texto] = datosFoto(c);
-      polaroid(img, texto, px, py, w, c.giro + Math.sin(reloj+c.fase)*.03, visibles*(z>.12?.6:1)*(1-zoom*.45), estrecho);
-    }
-  }
   // estrella de la punta
   const punta = lim((reloj-4.2))*(1-morf);
   if(punta > 0){ const [x,y] = proyectar(0,-.005,0); destello(x,y,u*.075*(1+.08*Math.sin(reloj*4)),punta); }
@@ -296,6 +278,26 @@ function cuadro(ahora){
     ctx.globalAlpha = c.vida; ctx.drawImage(sprites[c.col], c.x-6, c.y-6, 12, 12);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+
+  // Fotos por encima de las luces y los efectos para que sigan claras en el celular.
+  const visibles = lim((reloj-2.6)/2);
+  const orden = tarjetas.map(c => ({c, v:lugar(c, (c.fase/TAU)*.3)})).sort((a,b)=>b.v[2]-a.v[2]);
+  for(const {c,v} of orden){
+    const [x,y,z,m] = v, [px,py,esc] = proyectar(x,y,z);
+    const w = u*(movil ? .066 + .024*m : .08 + .032*m)*esc;
+    const frente = Math.abs(Math.sin(Math.atan2(c.t[2],c.t[0]) + angulo));
+    const estrecho = 1 - (1 - (.28 + .72*frente))*(1-m);
+    if(m < .5){ // hilo
+      const [hx,hy] = proyectar(x*.55, y-.055, z*.55);
+      ctx.strokeStyle = `rgba(225,235,255,${.45*(1-m*2)*visibles})`; ctx.lineWidth = .8;
+      ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(px,py-w*.82); ctx.lineTo(px,py-w*.64); ctx.stroke();
+    }
+    c.caja = [px,py,w*estrecho,w*1.28,z];
+    if(c !== abierta || zoom < .05){
+      const [img,texto] = datosFoto(c);
+      polaroid(img, texto, px, py, w, c.giro + Math.sin(reloj+c.fase)*.03, visibles*(z>.12?.6:1)*(1-zoom*.45), estrecho);
+    }
+  }
 
   // foto abierta
   if(zoom > .05 && ultima && ultima.caja){
