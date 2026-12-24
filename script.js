@@ -68,12 +68,14 @@ function ejemplo(i){
 const EJEMPLOS = [0,1,2,3,4].map(ejemplo);
 function repartirTarjetas(){
   const n = lim(Math.max(fotos.length, movil?18:24), 0, 60);
+  const spreadX = Math.min(.34, W / Math.max(escalaArbol(), 1) * .125);
+  const jitterX = Math.min(.035, spreadX * .25);
   tarjetas = Array.from({length:n}, (_,i) => {
     const y = .22 + .72*Math.sqrt((i+.5)/n), a = i*2.39996, r = radioEn(y)*1.06 + .012;
     const col = i % 6, fila = Math.floor(i/6), filas = Math.ceil(n/6);
     return { foto: fotos.length ? i % fotos.length : -1, ej: i%5,
       t:[Math.cos(a)*r, y, Math.sin(a)*r],
-      s:[(col-2.5)*.38 + azar(-.09,.09), .12 + (fila+.5)/filas*.78 + azar(-.05,.05), azar(-.45,.35)],
+      s:[(col-2.5)*spreadX + azar(-jitterX,jitterX), .12 + (fila+.5)/filas*.78 + azar(-.05,.05), azar(-.45,.35)],
       giro:azar(-.08,.08), fase:azar(0,TAU), caja:null };
   });
 }
@@ -323,7 +325,7 @@ lienzo.addEventListener('pointermove', e => {
   if(!puntero.abajo){ lienzo.style.cursor = tarjetaEn(e.clientX,e.clientY) ? 'pointer':'default'; return; }
   const dx = e.clientX - puntero.x; puntero.movido += Math.abs(dx) + Math.abs(e.clientY-puntero.y);
   puntero.x = e.clientX; puntero.y = e.clientY;
-  if(!abierta){ angulo += dx*.008; velGiro = lim(dx*.25,-3,3); }
+  if(!abierta){ angulo += dx*.009; velGiro = lim(dx*.3,-3,3); }
 });
 lienzo.addEventListener('pointerup', e => {
   puntero.abajo = false;
